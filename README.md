@@ -1,8 +1,36 @@
 # Dev Journal · AI 协作开发日志
 
-**在你做完一项开发工作时，留下决策理由、验证证据和仍待回答的问题。** 遇到关键选择，AI 一次问一个问题，最多三问。你的回答和提炼的心得保存在本地。
+[![Tests](https://github.com/daijiazhou/dev-journal/actions/workflows/test.yml/badge.svg)](https://github.com/daijiazhou/dev-journal/actions/workflows/test.yml)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-286994)](https://www.python.org/)
+[![MIT](https://img.shields.io/badge/License-MIT-19775D)](LICENSE)
 
-A local development journal for AI coding agents. Capture decisions and outcomes by workspace, then reflect through up to three questions. Python 3.9+, standard library only.
+**简体中文** · [English](README_EN.md) · [下载 v1.1.0 安装包](https://github.com/daijiazhou/dev-journal/releases/download/v1.1.0/dev-journal.zip) · [成长报告示例](examples/weekly-growth.md)
+
+**上周为什么选了这个方案？这周的测试证明它有效吗？** Dev Journal 让 AI 在完成任务时记下选择、预期和验证结果，遇到关键决定再用最多三个问题帮你复盘。日志保存在本机，每个工作空间单独开启。
+
+## 快速开始
+
+在项目根目录运行以下命令，将技能安装到当前项目的 `.agents/skills/dev-journal/`。需要 Node.js 和 npx，运行日志脚本只需 Python 3.9 或更高版本。
+
+```sh
+npx skills add daijiazhou/dev-journal --skill dev-journal --agent codex --copy -y
+```
+
+也可以直接下载上面的 ZIP，解压后把含有 `SKILL.md` 的 `dev-journal/` 文件夹放到客户端的技能目录。安装后在项目会话里说：
+
+> 使用 $dev-journal 开启当前工作空间的开发日志。
+
+首次开启会写入本地开关和项目提示规则。开启后可在同一目录的新对话中沿用。自动执行取决于客户端能否读取规则和运行 Python。安装不会自动开启记录。
+
+| 想做什么 | 对 AI 说 |
+| --- | --- |
+| 查历史 | 上次为什么改了缓存策略？后来验证了吗？ |
+| 记录心得 | 带我复盘刚才的修复。 |
+| 暂缓或退出 | 稍后再聊 / 继续复盘 / 跳过这次心得。 |
+| 控制记录 | 暂停开发日志 / 恢复开发日志 / 关闭开发日志。 |
+| 生成周报 | 生成本周个人开发成长报告。 |
+
+
 
 ## 一次复盘示例
 
@@ -21,22 +49,6 @@ A local development journal for AI coding agents. Capture decisions and outcomes
 周一到周日为一周，文件以周一日期命名。项目报告放在 `projects/<项目标识>/reports/`，跨项目报告放在知识库根目录的 `reports/`。同一周重新生成会更新同一文件。只预览、工作空间未开启或暂停时不保存。没有日志时不生成空文件。报告不占用心得问答次数。
 
 [查看虚构的成长报告示例](examples/weekly-growth.md)
-
-## 快速试用
-
-在源码根目录运行以下命令。测试只使用临时目录，不会开启真实项目的日志。
-
-```sh
-python3 test_journal.py
-python3 test_growth.py
-```
-
-将仓库内的 `dev-journal/` 目录复制到客户端支持的技能目录。以本机文件式安装的 Codex 为例，目标为 `~/.codex/skills/dev-journal/SKILL.md`。如果下载的是 Release 中的安装包，解压后使用其中的同名文件夹。保留 scripts、references 和 agents 子目录。
-
-1. 在需要记录的工作空间中说“使用 $dev-journal 开启当前工作空间的开发日志”。首次开启会写入本机开关和项目提示规则。
-2. 完成一项实际工作，比如修复一个缺陷。说“查看当前项目的开发日志”，核对预期效果与实测结果。
-3. 说“带我复盘”。可以回答、说“稍后再聊”保留草稿，或说“跳过”放弃这次问答。换对话后说“继续复盘”即可接上。
-4. 说“暂停开发日志”或“关闭开发日志”。关闭后历史保留，重新启用需要明确开启。
 
 ## 存储和隐私
 
@@ -60,4 +72,6 @@ python3 test_growth.py
 
 ## 参与改进
 
-欢迎提交 Issue 或 Pull Request。请提供客户端、系统、Python 版本、脱敏复现步骤、预期与实际结果。涉及脚本变更时请运行 `python3 test_journal.py`。请勿附上真实工作日志、凭据或私有项目内容。
+参见 [贡献指南](CONTRIBUTING.md) 和 [更新日志](CHANGELOG.md)。欢迎用虚构数据提交可复现的问题。
+
+[MIT License](LICENSE) · Copyright © 2026 daijiazhou
