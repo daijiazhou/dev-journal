@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.venv/
+*.sqlite3*
+DevJournal/
+.codex/
+.claude/
+.cursor/
+AGENTS.md
+CLAUDE.md
+dev-journal-rule.md
