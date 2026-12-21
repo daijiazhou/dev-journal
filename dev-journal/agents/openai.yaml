@@ -1,0 +1,6 @@
+interface:
+  display_name: "开发日志与反思"
+  short_description: "自动记录研发决策与验证结果，在关键节点通过问答整理心得，生成个人开发成长报告"
+  default_prompt: "使用 $dev-journal 开启当前工作空间的开发日志，后续新对话自动沿用。"
+policy:
+  allow_implicit_invocation: true
