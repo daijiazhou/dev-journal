@@ -4,7 +4,7 @@
 
 ## Feedback
 
-[查看已有讨论](https://github.com/daijiazhou/dev-journal/issues) · [报告问题或建议功能](https://github.com/daijiazhou/dev-journal/issues/new)
+[查看已有讨论](https://github.com/daijiazhou/dev-journal/issues) · [报告问题或建议功能](https://github.com/daijiazhou/dev-journal/issues/new?template=feedback.md)
 
 **请只用虚构数据。** 不要上传真实对话、日志、数据库、项目路径、凭据或包含个人信息的截图。Use synthetic data only. Never post real conversations, vaults, credentials, project paths or private screenshots.
 
