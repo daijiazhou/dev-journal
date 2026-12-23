@@ -8,6 +8,10 @@
 
 **Why did we choose this approach last week? Did it work?** Dev Journal helps a coding assistant keep the decision, expected outcome and later evidence together. Each workspace starts with logging off. A reflection takes at most three questions.
 
+## v1.2.0 · Learning from delivered work
+
+In enabled projects the assistant can highlight one to three takeaways grounded in the conversation and the actual deliverable. Ask what you can learn, where a design breaks down, or how to practice it. Ask to skip familiar basics per project. Weekly reports separate suggestions from personal reflections and verification tasks. Contradictory evidence retires dependent advice from current results without rewriting history.
+
 ## Install
 
 Run this from your project root with Node.js and npx. The CLI copies the skill to `.agents/skills/dev-journal/`. The journal itself uses Python 3.9+ and its standard library.

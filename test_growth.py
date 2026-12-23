@@ -36,6 +36,10 @@ with tempfile.TemporaryDirectory() as d:
     verify("P02",prior,"符合","补齐列表失效逻辑，刷新后显示新价",growth="验证了缓存过期和主动失效的区别")
     first=add("product","修复详情页价格刷新",state="符合",actual="商品改价后详情页立即更新",evidence="回归用例 D1",
         ai="先给 AI 复现步骤和期望结果，再让它写回归用例",issue="详情缓存遗漏",rework="评审时漏列受影响页面",
+        insights=[dict(topic="缓存失效",basis="改价后详情页立即更新，购物车仍待检查",
+                       learn="写入成功不保证每个读取入口都使用了新价格",
+                       caution="只测详情页无法证明购物车价格正确",
+                       next="改价后分别打开详情页和购物车，对照接口返回值")],
         lesson="多页面共享数据时，改动前列出所有读取入口和各自的缓存失效条件。")
     verify("D2",first,"符合","第二次回归通过",issue="详情缓存遗漏")
     add("order","排查购物车旧价格",issue="旧价未刷新",rework="评审时漏列受影响页面",
