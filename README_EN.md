@@ -4,13 +4,21 @@
 [![Python](https://img.shields.io/badge/Python-3.9%2B-286994)](https://www.python.org/)
 [![MIT](https://img.shields.io/badge/License-MIT-19775D)](LICENSE)
 
-[简体中文](README.md) · **English** · [Download v1.1.0](https://github.com/daijiazhou/dev-journal/releases/download/v1.1.0/dev-journal.zip) · [Sample report in Chinese](examples/weekly-growth.md)
+[简体中文](README.md) · **English** · [Download latest stable ZIP](https://github.com/daijiazhou/dev-journal/releases/latest/download/dev-journal.zip) · [Releases](https://github.com/daijiazhou/dev-journal/releases) · [Sample report in Chinese](examples/weekly-growth.md)
 
-**Why did we choose this approach last week? Did it work?** Dev Journal helps a coding assistant keep the decision, expected outcome and later evidence together. Each workspace starts with logging off. A reflection takes at most three questions.
+**What can you judge for yourself next time?** Dev Journal is a local skill that connects decisions in AI-assisted development to the delivered work and subsequent verification. When there is something new to learn, it highlights one to three takeaways.
 
-## v1.2.0 · Learning from delivered work
+> **Example · An order times out**
+>
+> You ask what happens if the server saved the order but the phone missed the response.
+>
+> **Lesson** A timeout leaves the outcome unknown. Reusing an operation ID lets the server recognize retries.
+>
+> **Caution** Deduplicating by order contents can block two legitimate purchases.
+>
+> **Next test** Retry the same operation and expect one order. Submit an identical purchase with a new ID and expect a second order.
 
-In enabled projects the assistant can highlight one to three takeaways grounded in the conversation and the actual deliverable. Ask what you can learn, where a design breaks down, or how to practice it. Ask to skip familiar basics per project. Weekly reports separate suggestions from personal reflections and verification tasks. Contradictory evidence retires dependent advice from current results without rewriting history.
+[See the recorded example in Chinese](dev-journal/references/insights.md) · [Give feedback](CONTRIBUTING.md#feedback)
 
 ## Install
 
@@ -26,8 +34,24 @@ Alternatively, extract the release ZIP and put the entire `dev-journal/` folder 
 
 Ask your assistant to “Use $dev-journal to enable development logging for this workspace.” Activation saves the local switch and writes a project rule. A new chat in the same directory can reuse it. Moving the workspace creates a different identity. Rules, built-in prompts and report headings are currently in Chinese.
 
+## Verify or upgrade
+
+After the CLI install, run this read-only check from the project root. For manual installs, substitute the actual script path.
+
+```sh
+python3 -B .agents/skills/dev-journal/scripts/journal.py --root "$PWD" status
+```
+
+- A fresh workspace should show `enabled: false`. After opt-in, verify `active: true` and the expected `root`. If `paused: true`, ask to resume logging.
+- Open a new chat in the same folder, finish a task with an observable outcome, then ask for the journal entry ID and evidence. If missing, check the project rule, its script path and Python execution permissions.
+- Back up the vault and upgrade the entire skill folder in place. Version 1.2.0 needs no data migration. Check project rules if the skill path changes. Keep private paths out of public reports.
+
+## What to ask
+
 | Goal | What to ask |
 | --- | --- |
+| Learn | What did this change teach me? Where would it fail? |
+| Adjust explanations | Skip idempotency basics in this project. / Explain them again. |
 | Revisit a decision | Why did we shorten the cache lifetime? What did the tests show? |
 | Reflect | Walk me through what we learned from this fix. |
 | Pause an interview | Save this question for later. |
@@ -38,6 +62,8 @@ Ask your assistant to “Use $dev-journal to enable development logging for this
 ## What gets recorded
 
 The agent records completed work, alternatives, expectations and verification evidence. A decision, regression or milestone may prompt a reflection. The assistant asks one question at a time and stops early if your answer is enough. It does not count chat turns.
+
+Contradictory evidence retires outdated advice and dependent suggestions while preserving history. Reports distinguish suggestions, reflections and actual reuse as of the end of the selected week.
 
 Weekly reports cover results, learning, repeated issues, overturned assumptions, AI collaboration, rework, transferable lessons and up to three practice suggestions. Weeks run Monday through Sunday, using local dates. Repeated issues require matching normalized labels on distinct tasks. A later verification can refer to an earlier week. No entries means no report file.
 

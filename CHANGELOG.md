@@ -1,11 +1,13 @@
 # Changelog
 
-## v1.2.0 · Unreleased
+## [v1.2.0](https://github.com/daijiazhou/dev-journal/releases/tag/v1.2.0) · 2026-12-23
+
+[安装包](https://github.com/daijiazhou/dev-journal/releases/download/v1.2.0/dev-journal.zip) · [版本差异](https://github.com/daijiazhou/dev-journal/compare/v1.1.0...v1.2.0)
 
 - 结合对话与开发产物提炼个人收获，按项目管理讲解偏好。
 - 支持查询有效收获、关联复用证据和撤下被验证推翻的建议。
 
-## v1.1.0 · 2026-12-21
+## [v1.1.0](https://github.com/daijiazhou/dev-journal/releases/tag/v1.1.0) · 2026-12-21
 
 First public release · 首个公开发行版
 
