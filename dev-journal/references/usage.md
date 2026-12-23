@@ -2,6 +2,8 @@
 
 命令格式为 `python3 "/技能目录/scripts/journal.py" --root "/工作空间目录" 子命令`。固定传入当前对话打开的工作空间根目录，省略时使用当前工作目录。路径解析后决定工作空间身份。首次经用户明确要求执行 `--platform codex enable`，仅需保存开关且已有规则时可单用 enable。status 返回 enabled、paused、active。关闭用 disable，暂停和恢复用 pause、resume。写入时用带单引号的 heredoc 或标准输入传 JSON。
 
+开发收获字段与查询见[提炼与复用示例](insights.md)。
+
 ## 一次决策和后续验证（虚构）
 
 ```sh
@@ -48,7 +50,7 @@ review 返回待讨论的事件、关联记录、验证、待办和 draft。没�
 
 所有项目统一存入 ~/Documents/DevJournal，可通过 DEV_JOURNAL_HOME 为所有客户端指定相同的绝对路径。history.sqlite3 是统一的原始数据，总 index.md 链接各项目。每个项目在 projects/<project_tag>/ 下独立生成 daily/YYYY-MM-DD.md、reviews/ 和含待办的 index.md。knowledge 下按 ID 存放已确认原则。不要手改副本来更正结论。项目目录不保存日志。移动或重命名项目会改变标签。跨工具需指向同一实际根目录和知识库。
 
-list 和 search 限当前项目，search 另查长期经验。全库回顾用 all 加日期前缀，全库关键词检索用 find。关键词检索返回最近更新的 12 组命中和关联验证。verify 可以填 event，结果为“不符”会自动触发复盘。
+list 和 search 限当前项目，search 另查长期经验。全库回顾用 all 加日期前缀，全库关键词检索用 find。关键词检索返回最近更新的 12 组命中和关联验证。verify 可以填 event，结果为“不符”会列入候选复盘事件。
 
 ## 生成个人开发成长报告
 
