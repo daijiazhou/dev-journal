@@ -73,11 +73,11 @@ def hook():
             with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True) as con:
                 rows = [json.loads(r[0]) for r in con.execute("SELECT data FROM entries WHERE project=? ORDER BY id",(project_id(root),))]
                 if status(rows,read_draft(con,project_id(root)))["due"]:
-                    return {"followup_message":"按 dev-journal 检查新事件，只提一个心得问题，不代答。"}
+                    return {"followup_message":"按 dev-journal 检查新事件，已展示收获时不重复。仅有值得深究的判断时提一问。"}
         return {}
     if event.get("hook_event_name") != "UserPromptSubmit":
         return {}
-    tip = ("按 dev-journal 记录实质研发工作。关键节点只提一个心得问题，等用户回答。"
+    tip = ("按 dev-journal 记录实质研发工作。结合对话与实际产物提炼学习收获、边界与下次动作。有价值才展示，按需提一问。"
            "跳过只读任务、闲聊与简单查询。不要保存原始对话。")
     return {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":tip}}
 
@@ -92,6 +92,8 @@ def render(rows):
     for row in rows:
         tag = row.get("project","个人库")
         output.append(f"## {tag} · {row['id']} · {row['time']} · {row['kind']}\n")
+        for item in row.get("insights", []):
+            output.append("**开发收获 · AI 提炼**  "+growth.describe(item)+"\n")
         for pair in row.get("dialogue",[]):
             output.append(f"**AI 问**  {pair['question']}\n\n**我的回答**  {pair['answer']}\n")
         output.extend(f"**{v}**  {row[k]}\n" for k,v in labels.items() if row.get(k))
@@ -218,6 +220,30 @@ def unresolved(rows):
     return [updates.get(r["id"],r) for r in rows if r["kind"]=="记录" and
             (updates.get(r["id"],r).get("open") or updates.get(r["id"],r).get("state","待验证")=="待验证")]
 
+def read_insights(data, rows, entry):
+    items=data["insights"]
+    if not isinstance(items,list) or not 1<=len(items)<=3:
+        raise ValueError("每项工作提供 1 至 3 条收获，无新收获请省略 insights")
+    fields=("topic","basis","learn","caution","next")
+    result=[]
+    for raw in items:
+        if not isinstance(raw,dict):
+            raise ValueError("收获必须是对象")
+        require(raw,*fields)
+        item=clean(raw,fields)
+        if any(i["topic"].casefold()==item["topic"].casefold() for i in result):
+            raise ValueError("请合并同主题收获")
+        if "reuse" in raw:
+            ref=raw["reuse"]
+            source=next((a["source"] for a in growth.current(rows)
+                         if a["ref"]==ref and a["topic"]==item["topic"]),None)
+            if type(ref) is not int or ref==entry.get("ref") or source is None:
+                raise ValueError("复用须关联本项目另一事项的有效同主题收获")
+            require(raw,"application")
+            item.update(reuse=ref,reuse_source=source,application=raw["application"].strip())
+        result.append(item)
+    return result
+
 def action(args, rows, draft=None):
     cmd = args.command
     s = status(rows,draft)
@@ -225,6 +251,11 @@ def action(args, rows, draft=None):
         return [r for r in rows if not args.terms or r["time"].startswith(args.terms[0])]
     if cmd=="status":
         return s
+    if cmd=="insights":
+        items=growth.current(rows)
+        return [a for a in items if not args.terms or any(
+            t==f"#{a['ref']}" or (not t.startswith("#") and t.casefold() in growth.describe(a).casefold())
+            for t in args.terms)]
     if cmd=="open":
         return unresolved(rows)
     if cmd in ("search","find"):
@@ -265,6 +296,9 @@ def action(args, rows, draft=None):
         entry = dict(clean(data,["actual","evidence","state","lesson","open","ai","event"]),ref=data["ref"],kind="验证")
         if entry["state"]=="不符":
             entry.setdefault("event","验证推翻预期")
+    if "insights" in data:
+        prior=next((i for i,r in enumerate(rows) if r["key"]==key),len(rows))
+        entry["insights"]=read_insights(data,rows[:prior],entry)
     entry.update(clean(data,["issue","rework","ai_change","study","growth"]))
     if entry.get("state","待验证") not in ("待验证","符合","部分符合","不符"):
         raise ValueError("验证状态无效")
@@ -285,7 +319,7 @@ def main():
     p.add_argument("--week",metavar="YYYY-MM-DD")
     p.add_argument("--all-projects",action="store_true")
     p.add_argument("--preview",action="store_true")
-    p.add_argument("command",choices="hook all find status open search review list add verify ask followup finish skip learn enable disable pause resume report".split())
+    p.add_argument("command",choices="hook insights familiar all find status open search review list add verify ask followup finish skip learn enable disable pause resume report".split())
     p.add_argument("terms",nargs="*")
     args = p.parse_args()
     if args.command=="hook":
@@ -295,6 +329,19 @@ def main():
     paused=pause_file(root)
     tag=root.name+"@"+project_id(root)[:12]
     enabled=enabled_file(root)
+    prefs=folder/"projects"/tag/"familiar.json"
+    if args.command=="familiar":
+        topics=json.loads(prefs.read_text(encoding="utf-8")) if prefs.exists() else []
+        if args.terms:
+            if not active(root):
+                raise ValueError("仅在已开启且未暂停的项目调整讲解偏好")
+            op,*terms=args.terms
+            if op not in ("add","remove") or not terms or not all(t.strip() for t in terms):
+                raise ValueError("用 familiar add 或 familiar remove 加知识主题")
+            selected={t.strip() for t in terms}
+            topics=sorted(set(topics)|selected if op=="add" else set(topics)-selected)
+            save(prefs,json.dumps(topics,ensure_ascii=False))
+        return topics
     if args.command=="report":
         if args.terms:
             p.error("请用 --week YYYY-MM-DD 指定周内日期")

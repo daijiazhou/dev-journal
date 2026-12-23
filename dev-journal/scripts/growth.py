@@ -30,6 +30,33 @@ def grouped(items):
         groups[flat(text).casefold()][row.get("ref",row["id"])]=row
     return groups.values()
 
+def current(rows):
+    """Keep the last full set per work item. Negative evidence invalidates earlier advice."""
+    active={}
+    for row in rows:
+        ref=row.get("ref",row["id"])
+        if row.get("state")=="不符":
+            active.pop(ref,None)
+        if row.get("insights"):
+            active[ref]=[dict(i,ref=ref,source=row["id"],time=row["time"],project=row["project"])
+                         for i in row["insights"]]
+    # A reused suggestion depends on the exact revision, even after a later correction.
+    valid=set()
+    items=[]
+    for i in sorted((i for group in active.values() for i in group),key=lambda i:i["source"]):
+        if "reuse" in i and (i["reuse_source"],i["topic"]) not in valid:
+            continue
+        valid.add((i["source"],i["topic"]))
+        items.append(i)
+    return sorted(items,key=lambda i:-i["source"])
+
+def describe(item):
+    text=(f"{item['topic']} · {item['basis']}。可以学到：{item['learn']}。"
+          f"注意：{item['caution']}。下次：{item['next']}")
+    if "reuse" in item:
+        text+=f"。复用 #{item['reuse']} · {item['application']}"
+    return text
+
 def build(rows, tag, day=None, combined=False):
     start,end=period(day)
     history=[r for r in rows if (combined or r["project"]==tag) and r["time"][:10]<=end]
@@ -50,6 +77,16 @@ def build(rows, tag, day=None, combined=False):
     for old in history:
         if old["time"][:10]<start and old.get("ai") and old.get("topic"):
             ai_history[(old["project"],old["topic"])]=old
+    active=current(history)
+    for item in active:
+        if item["time"][:10]<start:
+            continue
+        orig=originals[item["ref"]]
+        source_row=next(r for r in week if r["id"]==item["source"])
+        emit(1,"值得学 · AI 提炼 · "+describe(item),orig,source_row)
+        if "reuse" in item:
+            emit(6,"实际复用 · "+item["topic"]+" · "+item["application"],originals[item["reuse"]],source_row)
+        suggestions.append((0,item["next"],source_row))
     for row in week:
         if row["kind"]=="复盘":
             emit(1,"问答心得 · "+row["summary"],row)
@@ -65,12 +102,10 @@ def build(rows, tag, day=None, combined=False):
             if result.get("evidence"):
                 detail+="。证据："+result["evidence"]
             emit(0,f"{label} · {orig.get('what','历史任务')}（{state}）— {detail}",orig,result)
-            if state!="符合" or result.get("open"):
-                next_step=result.get("open") or orig.get("check","复核结果")
-                suggestions.append((0 if state=="不符" else 2,
-                    "围绕「"+orig.get("topic",orig.get("what","验证方法"))+"」做一次练习，"+next_step,orig,result))
+            if result.get("open") or state!="符合":
+                emit(0,"待核对 · "+(result.get("open") or orig.get("check","复核结果")),orig,result)
         if row.get("growth"):
-            emit(1,row["growth"],row)
+            emit(1,"学习观察 · "+row["growth"],row)
         if row.get("state")=="不符":
             detail="原预期「"+orig.get("expect","未记录")+"」，实测「"+row["actual"]+"」。依据："+row["evidence"]
             if result["id"]!=row["id"]:
@@ -100,11 +135,9 @@ def build(rows, tag, day=None, combined=False):
                 suggestions.append((1,"针对「"+label+"」复现一次，整理预防步骤并用新样例检验",*items))
     for _,text,*refs in sorted(suggestions,key=lambda item:item[0])[:3]:
         emit(7,text,*refs)
-    if not parts[7] and parts[6]:
+    if not parts[7] and any(r.get("lesson") for r in week):
         row=next(r for r in reversed(week) if r.get("lesson"))
         emit(7,"用另一个场景检验这条经验的边界，并记录一个反例："+row["lesson"],row)
-    if not parts[7] and week:
-        emit(7,"选取一条工作记录，写下预期和反例，设计一个能区分两者的验证步骤。",week[-1])
     lines=header+["每条结论附来源日期与日志编号。跨项目经验需确认适用条件后再推广。",""]
     for i,title in enumerate(TITLES):
         lines.extend([f"## {i+1}. {title}","",*(parts[i] or [EMPTY[i]]),""])
