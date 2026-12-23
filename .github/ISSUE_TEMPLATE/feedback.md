@@ -1,3 +1,8 @@
+---
+name: 开发日志反馈 / Journal feedback
+about: 报告问题、评价开发收获或提出建议 / Report a bug, share learning feedback or suggest a feature
+---
+
 <!-- 中文或英文均可。请删除无关段落。Use Chinese or English and remove irrelevant sections. -->
 <!-- 只用虚构数据。不要粘贴真实日志、路径、对话、数据库或密钥。Synthetic data only. No private logs, paths, chats, databases or secrets. -->
 
