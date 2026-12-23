@@ -26,3 +26,5 @@ jobs:
         run: python test_journal.py
       - name: Test weekly growth reports
         run: python test_growth.py
+      - name: Test learning insights
+        run: python test_insights.py
