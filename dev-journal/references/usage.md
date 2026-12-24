@@ -63,3 +63,19 @@ python3 "/技能目录/scripts/journal.py" --root "/工作空间目录" report -
 ```
 
 日志写入 add 和 verify 支持可选字段 issue（问题）、rework（返工原因）、growth（学习证据）、ai_change（协作前后变化）、study（练习）和 lesson（可复用经验）。重复项按忽略大小写、合并空白后的相同标签和不同原始工作编号归组。旧记录中缺少这些字段时不推断。协作历史优先比较同项目同主题的 ai 字段。报告不改变待问问题、有效事件或问答草稿。
+
+## 离线成长页与语言 / Offline and bilingual reports
+
+下列子命令放在脚本路径和工作空间根目录之后。These are subcommands of `python3 dev-journal/scripts/journal.py --root "$PWD"`.
+
+| 命令 / Command | 用途 / Behavior |
+|---|---|
+| `dashboard` | 最近 28 个本地自然日的离线预览，不保存。Preview only. |
+| `dashboard --until 2026-12-24 --days 30 --save` | 按指定截止日保存 30 天的 HTML 快照。Use 1–366 days. |
+| `dashboard --all-projects --lang en --preview` | 明确要求跨项目时使用。All projects, English labels, no file. |
+| `language en` / `language zh` | 已开启的项目长期偏好。Persistent preference for this workspace. |
+| `report --lang en --preview` | 一次英文周报。One report only. Source text stays unchanged. |
+
+报告保存在相应 reports 目录。同一日期、天数及语言会覆盖同名快照。搜索、类别和起始日只过滤列表，概览保留完整区间。旧 HTML 不会自行刷新，验证变更后重新生成。只读取当前项目，除非用户指定跨项目。未启用时可按用户请求只读查询。HTML 含原始项目内容，不能直接对外分享。
+
+For a new workspace, ask “Use $dev-journal to enable logging here.” Try “Show one lesson from this fix and where it could fail.” For a reflection, ask “Which check would distinguish a retry from a second purchase?” Only record the actual answer. A saved English report uses a separate filename. Language changes do not translate private history or reset the three-question limit.
