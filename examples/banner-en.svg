@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 246" role="img" aria-label="Dev Journal · Trace each lesson to a change and a test.">
+<defs><pattern id="dots" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.3" fill="#33445e"/></pattern></defs>
+<rect width="1200" height="246" rx="16" fill="#0d1119"/><rect x="710" width="480" height="240" fill="url(#dots)"/>
+<g transform="translate(50 60) scale(2.2)"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+<path fill="#789aff" d="M3 6q11-2 20 5v33Q14 38 3 39z"/>
+<path fill="#baceff" d="M26 11q8-6 19-5v13l-5 4V12q-5 0-9 3v18l-5 6z"/>
+<path fill="none" stroke="#45dfb1" stroke-width="5" d="m27 34 6 6 13-15"/>
+<path stroke="#101725" fill="none" stroke-width="3" d="m15 17-6 5 6 6"/></svg></g>
+<g font-family="Menlo, Consolas, monospace" fill="#eff3fc">
+<text x="150" y="125" font-size="70" font-weight="bold" letter-spacing="-4">Dev Journal</text>
+<text x="56" y="184" font-size="26" fill="#baceff">Trace each lesson to a change and a test.</text>
+<g transform="translate(755 65)" font-size="21">
+<path d="M0 34H335 M82 34C126 34 103 105 167 105H335" stroke="#799bff" stroke-width="5" fill="none"/>
+<path d="M200 34C200 -14 280 -14 280 34" fill="none" stroke="#55dbae" stroke-width="4"/>
+<g stroke-width="5" stroke="#98b8ff" fill="#0d1119"><circle cy="34" r="10"/><circle cx="82" cy="34" r="10"/><circle cx="335" cy="105" r="10"/><circle cx="335" cy="34" r="10" stroke="#55dbae"/></g>
+<text y="9">order A</text><text x="209" y="-20" fill="#55dbae">retry</text><text x="166" y="92">order B</text><text x="356" y="41" fill="#55dbae">1</text><text x="356" y="112">2</text>
+</g></g></svg>
