@@ -231,12 +231,12 @@ def read_insights(data, rows, entry):
             raise ValueError("收获必须是对象")
         require(raw,*fields)
         item=clean(raw,fields)
-        if any(i["topic"].casefold()==item["topic"].casefold() for i in result):
+        if any(growth.topic_key(i["topic"])==growth.topic_key(item["topic"]) for i in result):
             raise ValueError("请合并同主题收获")
         if "reuse" in raw:
             ref=raw["reuse"]
             source=next((a["source"] for a in growth.current(rows)
-                         if a["ref"]==ref and a["topic"]==item["topic"]),None)
+                         if a["ref"]==ref and growth.topic_key(a["topic"])==growth.topic_key(item["topic"])),None)
             if type(ref) is not int or ref==entry.get("ref") or source is None:
                 raise ValueError("复用须关联本项目另一事项的有效同主题收获")
             require(raw,"application")
@@ -319,9 +319,15 @@ def main():
     p.add_argument("--week",metavar="YYYY-MM-DD")
     p.add_argument("--all-projects",action="store_true")
     p.add_argument("--preview",action="store_true")
-    p.add_argument("command",choices="hook insights familiar all find status open search review list add verify ask followup finish skip learn enable disable pause resume report".split())
+    p.add_argument("command",choices="dashboard language hook insights familiar all find status open search review list add verify ask followup finish skip learn enable disable pause resume report".split())
     p.add_argument("terms",nargs="*")
+    p.add_argument("--lang",choices=["zh","en"])
+    p.add_argument("--days",type=int,default=28)
+    p.add_argument("--until",help="Last local date, YYYY-MM-DD")
+    p.add_argument("--save",action="store_true",help="Save a dashboard snapshot")
     args = p.parse_args()
+    if args.save and args.command!="dashboard":
+        p.error("--save is only supported by dashboard")
     if args.command=="hook":
         return hook()
     root = (args.root or Path.cwd()).resolve()
@@ -330,6 +336,18 @@ def main():
     tag=root.name+"@"+project_id(root)[:12]
     enabled=enabled_file(root)
     prefs=folder/"projects"/tag/"familiar.json"
+    language_file=prefs.with_name("language.txt")
+    preferred=language_file.read_text(encoding="utf-8").strip() if language_file.is_file() else "zh"
+    if preferred not in ("en","zh"):
+        preferred="zh"
+    if args.command=="language":
+        if args.terms:
+            if not active(root) or args.terms not in (["zh"],["en"]):
+                raise ValueError("仅在已启用的项目使用 language zh 或 language en")
+            preferred=args.terms[0]
+            save(language_file,preferred)
+        return preferred
+    lang=args.lang or preferred
     if args.command=="familiar":
         topics=json.loads(prefs.read_text(encoding="utf-8")) if prefs.exists() else []
         if args.terms:
@@ -342,7 +360,7 @@ def main():
             topics=sorted(set(topics)|selected if op=="add" else set(topics)-selected)
             save(prefs,json.dumps(topics,ensure_ascii=False))
         return topics
-    if args.command=="report":
+    if args.command in ("report","dashboard"):
         if args.terms:
             p.error("请用 --week YYYY-MM-DD 指定周内日期")
         db=folder/"history.sqlite3"
@@ -355,11 +373,23 @@ def main():
                     query+=" WHERE project=?"
                     params=(project_id(root),)
                 history=[json.loads(r[0]) for r in con.execute(query+" ORDER BY id",params)]
-        monday,markdown,has_data=growth.build(history,tag,args.week,args.all_projects)
+        directory=folder if args.all_projects else folder/"projects"/tag
+        if args.command=="dashboard":
+            import dashboard
+            if args.week or not 1<=args.days<=366:
+                p.error("dashboard --days 1..366 --until YYYY-MM-DD")
+            end=dt.date.fromisoformat(args.until) if args.until else dt.date.today()
+            view_data=dashboard.build(history,tag,end,args.days,args.all_projects,lang)
+            target=None
+            if args.save and not args.preview and active(root) and view_data["counts"]["entries"]:
+                target=directory/"reports"/f"growth-{end}-{args.days}-{lang}.html"
+                save(target,view_data["html"])
+            return dict(view_data,saved=str(target) if target else None)
+        monday,markdown,has_data=growth.build(history,tag,args.week,args.all_projects,lang)
         path=None
         if has_data and not args.preview and active(root):
             directory=folder if args.all_projects else folder/"projects"/tag
-            path=directory/"reports"/(monday+".md")
+            path=directory/"reports"/(monday+(".en" if lang=="en" else "")+".md")
             save(path,markdown)
         return dict(saved=str(path) if path else None,markdown=markdown)
     if args.command in ("enable","disable","pause","resume"):
@@ -424,6 +454,8 @@ def main():
                 all_rows.append(item)
                 view(all_rows,folder)
     if isinstance(result,dict):
+        if args.command=="status":
+            result["language"]=lang
         result.update(root=str(root),vault=str(folder),project_tag=tag,enabled=enabled.is_file(),active=active(root),paused=paused.exists())
     return result
 

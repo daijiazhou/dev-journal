@@ -30,6 +30,11 @@ def grouped(items):
         groups[flat(text).casefold()][row.get("ref",row["id"])]=row
     return groups.values()
 
+def topic_key(value):
+    key=flat(value).casefold()
+    return {"幂等性":"idempotency","缓存失效":"cache invalidation","功能降级":"graceful degradation"}.get(key,key)
+
+
 def current(rows):
     """Keep the last full set per work item. Negative evidence invalidates earlier advice."""
     active={}
@@ -44,27 +49,46 @@ def current(rows):
     valid=set()
     items=[]
     for i in sorted((i for group in active.values() for i in group),key=lambda i:i["source"]):
-        if "reuse" in i and (i["reuse_source"],i["topic"]) not in valid:
+        if "reuse" in i and (i["reuse_source"],topic_key(i["topic"])) not in valid:
             continue
-        valid.add((i["source"],i["topic"]))
+        valid.add((i["source"],topic_key(i["topic"])))
         items.append(i)
     return sorted(items,key=lambda i:-i["source"])
 
-def describe(item):
+def describe(item,lang="zh"):
+    if lang=="en":
+        text=f"{item['topic']} · {item['basis']} · Lesson — {item['learn']} · Caution — {item['caution']} · Next — {item['next']}"
+        if "reuse" in item:
+            text+=f" · Applied #{item['reuse']} · {item['application']}"
+        return text
     text=(f"{item['topic']} · {item['basis']}。可以学到：{item['learn']}。"
           f"注意：{item['caution']}。下次：{item['next']}")
     if "reuse" in item:
         text+=f"。复用 #{item['reuse']} · {item['application']}"
     return text
 
-def build(rows, tag, day=None, combined=False):
+def state_label(state,lang):
+    if lang=="zh":
+        return state
+    return {"符合":"Verified","部分符合":"Partial","不符":"Contradicted","待验证":"Pending"}.get(state,state)
+
+
+def build(rows, tag, day=None, combined=False, lang="zh"):
+    def tr(zh,en):
+        return en if lang=="en" else zh
+
+    titles=tr(TITLES,("Work and verification","Learning and reflections","Recurring issues",
+        "Revised assumptions","Collaboration with AI","Rework","Reuse","Practice"))
+    empty=tr(EMPTY,("No work logged.","No learning evidence.","No repeated issue identified.",
+        "No contradictory result.","No collaboration evidence.","No rework evidence.",
+        "No reuse recorded.","No practice suggested."))
     start,end=period(day)
     history=[r for r in rows if (combined or r["project"]==tag) and r["time"][:10]<=end]
     week=[r for r in history if start<=r["time"][:10]]
-    scope="全部项目" if combined else flat(tag)
-    header=[f"# 个人开发成长报告 · {start} 至 {end}", "", f"范围　{scope}",""]
+    scope=tr("全部项目","All projects") if combined else flat(tag)
+    header=[tr(f"# 个人开发成长报告 · {start} 至 {end}",f"# Weekly learning report · {start} – {end}"), "", tr("范围　","Scope  ")+scope,""]
     if not week:
-        return start,"\n".join(header+["本周没有日志，无法判断开发进展或个人成长。",""]),False
+        return start,"\n".join(header+[tr("本周没有日志，无法判断开发进展或个人成长。","No records for this week."),""]),False
     originals={r["id"]:r for r in history if r["kind"]=="记录"}
     latest={r["ref"]:r for r in history if r["kind"]=="验证"}
     parts=[[] for _ in TITLES]
@@ -83,13 +107,13 @@ def build(rows, tag, day=None, combined=False):
             continue
         orig=originals[item["ref"]]
         source_row=next(r for r in week if r["id"]==item["source"])
-        emit(1,"值得学 · AI 提炼 · "+describe(item),orig,source_row)
+        emit(1,tr("值得学 · AI 提炼 · ","AI takeaway · ")+describe(item,lang),orig,source_row)
         if "reuse" in item:
-            emit(6,"实际复用 · "+item["topic"]+" · "+item["application"],originals[item["reuse"]],source_row)
+            emit(6,tr("实际复用 · ","Applied · ")+item["topic"]+" · "+item["application"],originals[item["reuse"]],source_row)
         suggestions.append((0,item["next"],source_row))
     for row in week:
         if row["kind"]=="复盘":
-            emit(1,"问答心得 · "+row["summary"],row)
+            emit(1,tr("问答心得 · ","Reflection · ")+row["summary"],row)
             continue
         rid=row.get("ref",row["id"])
         orig=originals.get(rid,row)
@@ -97,30 +121,30 @@ def build(rows, tag, day=None, combined=False):
         if rid not in seen:
             seen.add(rid)
             state=result.get("state","待验证")
-            label="本周工作" if orig["time"][:10]>=start else "早期工作，本周复验"
+            label=tr("本周工作","This week") if orig["time"][:10]>=start else tr("早期工作，本周复验","Earlier work rechecked")
             detail=result["actual"]
             if result.get("evidence"):
-                detail+="。证据："+result["evidence"]
-            emit(0,f"{label} · {orig.get('what','历史任务')}（{state}）— {detail}",orig,result)
+                detail+=tr("。证据："," · Evidence — ")+result["evidence"]
+            emit(0,f"{label} · {orig.get('what','历史任务')}（{state_label(state,lang)}）— {detail}",orig,result)
             if result.get("open") or state!="符合":
-                emit(0,"待核对 · "+(result.get("open") or orig.get("check","复核结果")),orig,result)
+                emit(0,tr("待核对 · ","To verify · ")+(result.get("open") or orig.get("check",tr("复核结果","Review the result"))),orig,result)
         if row.get("growth"):
-            emit(1,"学习观察 · "+row["growth"],row)
+            emit(1,tr("学习观察 · ","Observation · ")+row["growth"],row)
         if row.get("state")=="不符":
-            detail="原预期「"+orig.get("expect","未记录")+"」，实测「"+row["actual"]+"」。依据："+row["evidence"]
+            detail=tr("原预期「","Expected “")+orig.get("expect","未记录")+tr("」，实测「","”, observed “")+row["actual"]+tr("」。依据：","” · Evidence — ")+row["evidence"]
             if result["id"]!=row["id"]:
                 detail+="。后续复验（"+result["state"]+"）"+result["actual"]
             emit(3,detail,orig,row,result)
         if row.get("ai_change"):
-            emit(4,"协作前后对照 · "+row["ai_change"],row)
+            emit(4,tr("协作前后对照 · ","Before and after · ")+row["ai_change"],row)
         elif row.get("ai"):
             prior=ai_history.get((row["project"],row.get("topic")))
             if prior:
-                emit(4,"同主题对照 · 此前："+prior["ai"]+"。本周："+row["ai"],prior,row)
+                emit(4,tr("同主题对照 · 此前：","Previously · ")+prior["ai"]+tr("。本周："," · This week — ")+row["ai"],prior,row)
             else:
-                emit(4,"协作观察（尚不能据此判断进步）· "+row["ai"],row)
+                emit(4,tr("协作观察（尚不能据此判断进步）· ","Observation only · ")+row["ai"],row)
         if row.get("lesson"):
-            emit(6,"候选做法 · "+row["lesson"],row)
+            emit(6,tr("候选做法 · ","Candidate · ")+row["lesson"],row)
         if row.get("study"):
             suggestions.append((1,row["study"],row))
     for idx,field in [(2,"issue"),(5,"rework")]:
@@ -129,7 +153,7 @@ def build(rows, tag, day=None, combined=False):
             if len(items)<2 and idx==2:
                 continue
             label=items[0][field]
-            count=f"{len(items)} 项独立工作" if len(items)>1 else "单次观察，尚不能判定为习惯"
+            count=str(len(items))+tr(" 项独立工作"," distinct tasks") if len(items)>1 else tr("单次观察，尚不能判定为习惯","Single observation")
             emit(idx,label+"（"+count+"）",*items)
             if len(items)>1:
                 suggestions.append((1,"针对「"+label+"」复现一次，整理预防步骤并用新样例检验",*items))
@@ -137,8 +161,8 @@ def build(rows, tag, day=None, combined=False):
         emit(7,text,*refs)
     if not parts[7] and any(r.get("lesson") for r in week):
         row=next(r for r in reversed(week) if r.get("lesson"))
-        emit(7,"用另一个场景检验这条经验的边界，并记录一个反例："+row["lesson"],row)
-    lines=header+["每条结论附来源日期与日志编号。跨项目经验需确认适用条件后再推广。",""]
-    for i,title in enumerate(TITLES):
-        lines.extend([f"## {i+1}. {title}","",*(parts[i] or [EMPTY[i]]),""])
+        emit(7,tr("用另一个场景检验这条经验的边界，并记录一个反例：","Try another context and find a counterexample — ")+row["lesson"],row)
+    lines=header+[tr("每条结论附来源日期与日志编号。跨项目经验需确认适用条件后再推广。","Follow the dated links to inspect the evidence. Check scope before reuse."),""]
+    for i,title in enumerate(titles):
+        lines.extend([f"## {i+1}. {title}","",*(parts[i] or [empty[i]]),""])
     return start,"\n".join(lines),True
