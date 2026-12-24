@@ -10,7 +10,7 @@ import json
 
 ROOT = Path(__file__).resolve().parent
 FILES = ("SKILL.md", "agents/openai.yaml", "references/usage.md", "references/insights.md",
-         "scripts/dashboard.py", "scripts/growth.py", "scripts/journal.py", "scripts/setup_project.py")
+         "scripts/impact.py", "scripts/dashboard.py", "scripts/growth.py", "scripts/journal.py", "scripts/setup_project.py")
 
 
 def build(dest, root=ROOT):
@@ -46,6 +46,11 @@ def build(dest, root=ROOT):
             raise ValueError("Unexpected workspace status")
         example=(base/"dev-journal/references/insights.md").read_text(encoding="utf-8")
         run("add",data=json.loads(example.split("```json")[1].split("```")[0]))
+        item=run("insights")[0]
+        run("feedback",data=dict(key="sample",source=item["source"],topic=item["topic"],
+                                 dimension="novelty",value="known"))
+        if run("impact")["summary"]["known"]!=1:
+            raise ValueError("Feedback smoke test failed")
         if not run("insights") or run("report","--preview")["saved"] or not run("pause")["paused"]:
             raise ValueError("Journal smoke test failed")
         if run("dashboard","--save")["saved"]:

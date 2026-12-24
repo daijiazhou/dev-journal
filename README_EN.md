@@ -22,6 +22,12 @@
 
 [See the recorded example in Chinese](dev-journal/references/insights.md) · [Give feedback](CONTRIBUTING.md#feedback)
 
+## Did a lesson help?
+
+Try “I knew about idempotency, but that warning helped me spot a blocked second purchase.” A familiar idea can still reveal a risk. Ask “Which warnings actually helped me this month?” to see your feedback and the underlying work. Confirmed reuse needs a linked application. Missing answers stay unknown.
+
+Feedback is optional and can be corrected or withdrawn. Its history stays in the local vault. Reflections still have a three-question limit. See [commands and examples](dev-journal/references/insights.md#feedback).
+
 ## Trace a lesson from orders to refunds
 
 [20s overview](examples/overview.mp4) · [60s walkthrough](examples/walkthrough.mp4) · [Evaluation cases in Chinese](examples/README.md) · [Roadmap](ROADMAP.md)

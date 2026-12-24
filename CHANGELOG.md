@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4.0
+
+- 新增逐条收获反馈，分开记录新意、提醒是否帮助发现风险、本人确认的实际复用。
+- 更新周报与离线成长页。旧版结论被替换时保留历史，不将反馈转移到新结论。
+- 评价可更正、撤回和跨周补充。沿用已有问答上限，反馈不会新增开发事项。
+- Explicit, revision-specific feedback with bilingual reports and evidence-backed reuse. No manual migration.
+
 ## v1.3.0
 
 - 离线成长页按日期、类别和关键字筛选。可以回看原经验、验证结果、复用场景和本人心得。
