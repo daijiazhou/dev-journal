@@ -1,3 +1,5 @@
+![Dev Journal](examples/banner-zh.svg)
+
 # Dev Journal · AI 协作开发日志
 
 [![Tests](https://github.com/daijiazhou/dev-journal/actions/workflows/test.yml/badge.svg)](https://github.com/daijiazhou/dev-journal/actions/workflows/test.yml)
@@ -19,6 +21,16 @@
 > **下次验收**　同一笔操作重试应只生成一单。再主动新建相同内容的订单，应能生成第二单。
 
 [查看这条收获如何记录](dev-journal/references/insights.md) · [反馈收获质量](CONTRIBUTING.md#feedback)
+
+## 从订单到退款，试试这条经验
+
+[20 秒概览](examples/overview.mp4) · [60 秒讲解](examples/walkthrough.mp4) · [六个场景和两组反例](examples/README.md) · [路线图与兼容性](ROADMAP.md)
+
+下载源码，在仓库根目录运行 `python3 demo.py demo.html`。打开生成的 HTML，选择「实际复用」。从退款验收 #3 可以查回原订单 #1，看到顺序重试的测试范围和仍待验证的并发问题。示例使用虚构数据和临时知识库，运行不需要安装技能。
+
+![深色离线成长页，展示退款复用订单经验的依据](examples/dashboard-zh.png)
+
+开启后可说「看看最近四周我复用了哪些经验」只读预览，或「保存最近 30 天的离线成长页」。页面可按主题、编号、类别和日期筛选。默认只查当前项目。快照包含项目内容，请留在本地。可临时要求英文输出，或说「将本项目的开发日志语言设置为英文」。历史原文和复盘草稿保持不变。
 
 ## 快速开始
 
@@ -44,7 +56,7 @@ python3 -B .agents/skills/dev-journal/scripts/journal.py --root "$PWD" status
 
 - 首次安装看到 `enabled: false` 属正常情况。明确开启后，核对 `active: true` 和 `root`。若 `paused: true`，可说“恢复开发日志”。
 - 在同一目录新建对话，完成一次有实际结果的任务，再问“刚才记录了什么？请给出日志编号和依据”。若没有记录，检查客户端是否加载了项目规则、允许执行 Python，以及规则中的路径是否仍然有效。
-- 升级前备份知识库，将完整技能目录更新到原位置。v1.2.0 无需迁移旧日志。若移动了技能，检查项目规则中的旧路径。不要公开粘贴带有私人路径的状态输出。
+- 升级前备份知识库，将完整技能目录更新到原位置。v1.3.0 无需迁移旧日志。若移动了技能，检查项目规则中的旧路径。不要公开粘贴带有私人路径的状态输出。
 
 ## 常用对话
 

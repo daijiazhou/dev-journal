@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0
+
+- 离线成长页按日期、类别和关键字筛选。可以回看原经验、验证结果、复用场景和本人心得。
+- 中英文周报与项目级语言偏好。保留历史原文、旧验证状态和复盘草稿。
+- 新增可运行的订单重试实验、合成示例、双语首页、回归检查和可复现安装包。
+- Offline learning dashboard, bilingual reports, reproducible packaging and a runnable retry example. No database migration required.
+
 ## [v1.2.0](https://github.com/daijiazhou/dev-journal/releases/tag/v1.2.0) · 2026-12-23
 
 [安装包](https://github.com/daijiazhou/dev-journal/releases/download/v1.2.0/dev-journal.zip) · [版本差异](https://github.com/daijiazhou/dev-journal/compare/v1.1.0...v1.2.0)

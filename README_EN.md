@@ -1,3 +1,5 @@
+![Dev Journal](examples/banner-en.svg)
+
 # Dev Journal
 
 [![Tests](https://github.com/daijiazhou/dev-journal/actions/workflows/test.yml/badge.svg)](https://github.com/daijiazhou/dev-journal/actions/workflows/test.yml)
@@ -19,6 +21,16 @@
 > **Next test** Retry the same operation and expect one order. Submit an identical purchase with a new ID and expect a second order.
 
 [See the recorded example in Chinese](dev-journal/references/insights.md) · [Give feedback](CONTRIBUTING.md#feedback)
+
+## Trace a lesson from orders to refunds
+
+[20s overview](examples/overview.mp4) · [60s walkthrough](examples/walkthrough.mp4) · [Evaluation cases in Chinese](examples/README.md) · [Roadmap](ROADMAP.md)
+
+Run `python3 demo.py demo-en.html en` from a source checkout. Open the HTML and select **Applied**. Follow the refund criteria (#3) to the order test (#1). Sequential retries passed. Concurrent requests still need a separate test. The demo uses a temporary vault with synthetic data.
+
+![Offline view with a link between a refund decision and the order test](examples/dashboard-en.png)
+
+Ask “Preview my last four weeks of learning” or “Save an offline view of the last 30 days.” Filter by text, ID, type or date. Snapshots contain private project data. Keep them local. Ask “Use English for this workspace” to set a preference or request English once. Original notes and unfinished reflections stay intact.
 
 ## Install
 

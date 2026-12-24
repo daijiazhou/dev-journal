@@ -25,6 +25,7 @@
 python3 test_journal.py
 python3 test_growth.py
 python3 test_insights.py
+python3 test_features.py
 ```
 
 每组测试都使用独立临时知识库。手动测试请使用空工作空间，并把 `DEV_JOURNAL_HOME` 设为独立目录的绝对路径。不要提交自动生成的本机规则或钩子。
@@ -43,3 +44,5 @@ The tests use temporary vaults. For manual checks use a disposable workspace and
 - 在准备发布的提交上检查三组测试。用虚构数据复核示例。Verify CI on the target commit and use synthetic examples.
 - 确认更新日志的版本、日期和标签。两个首页都应链接最新稳定版。Check release dates, tags and stable download links in both READMEs.
 - 安装包只包含技能目录和 MIT 许可证。下载发布附件并与本地包比对。Package only the skill and MIT license. Compare the downloaded ZIP with the tested artifact.
+
+[路线图与发布检查 / Roadmap and release checks](ROADMAP.md) · [评审用例 / Evaluation cases](examples/README.md)
