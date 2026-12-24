@@ -12,6 +12,7 @@ import tempfile
 import subprocess
 import uuid
 import growth
+import impact
 
 MAX_QUESTIONS = 3
 
@@ -319,13 +320,18 @@ def main():
     p.add_argument("--week",metavar="YYYY-MM-DD")
     p.add_argument("--all-projects",action="store_true")
     p.add_argument("--preview",action="store_true")
-    p.add_argument("command",choices="dashboard language hook insights familiar all find status open search review list add verify ask followup finish skip learn enable disable pause resume report".split())
+    p.add_argument("command",choices="impact feedback dashboard language hook insights familiar all find status open search review list add verify ask followup finish skip learn enable disable pause resume report".split())
     p.add_argument("terms",nargs="*")
     p.add_argument("--lang",choices=["zh","en"])
     p.add_argument("--days",type=int,default=28)
     p.add_argument("--until",help="Last local date, YYYY-MM-DD")
     p.add_argument("--save",action="store_true",help="Save a dashboard snapshot")
+    p.add_argument("--history",action="store_true",help="Include feedback history in impact")
     args = p.parse_args()
+    if args.history and args.command!="impact":
+        p.error("--history is only supported by impact")
+    if args.command=="feedback" and (args.terms or args.all_projects or args.preview or args.week or args.until):
+        p.error("feedback 仅接受本项目的标准输入")
     if args.save and args.command!="dashboard":
         p.error("--save is only supported by dashboard")
     if args.command=="hook":
@@ -360,13 +366,16 @@ def main():
             topics=sorted(set(topics)|selected if op=="add" else set(topics)-selected)
             save(prefs,json.dumps(topics,ensure_ascii=False))
         return topics
-    if args.command in ("report","dashboard"):
+    if args.command in ("report","dashboard","impact"):
         if args.terms:
             p.error("请用 --week YYYY-MM-DD 指定周内日期")
         db=folder/"history.sqlite3"
         history=[]
+        feedback=[]
         if db.exists():
             with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True) as con:
+                con.execute("BEGIN")
+                feedback=impact.read(con,None if args.all_projects else project_id(root))
                 query="SELECT data FROM entries"
                 params=()
                 if not args.all_projects:
@@ -374,18 +383,28 @@ def main():
                     params=(project_id(root),)
                 history=[json.loads(r[0]) for r in con.execute(query+" ORDER BY id",params)]
         directory=folder if args.all_projects else folder/"projects"/tag
-        if args.command=="dashboard":
-            import dashboard
+        if args.command in ("dashboard","impact"):
             if args.week or not 1<=args.days<=366:
-                p.error("dashboard --days 1..366 --until YYYY-MM-DD")
+                p.error("dashboard / impact --days 1..366 --until YYYY-MM-DD")
             end=dt.date.fromisoformat(args.until) if args.until else dt.date.today()
-            view_data=dashboard.build(history,tag,end,args.days,args.all_projects,lang)
+            if end.toordinal()<args.days:
+                p.error("时间段超出日期范围")
+            if args.command=="impact":
+                start=(end-dt.timedelta(days=args.days-1)).isoformat()
+                cutoff=end.isoformat()
+                items=growth.feedback_items([r for r in history if r["time"][:10]<=cutoff])
+                result=impact.analyze(items,feedback,start,cutoff)
+                if args.history:
+                    result["history"]=[r for r in feedback if start<=r["time"][:10]<=cutoff]
+                return dict(result,start=start,end=cutoff)
+            import dashboard
+            view_data=dashboard.build(history,tag,end,args.days,args.all_projects,lang,feedback)
             target=None
-            if args.save and not args.preview and active(root) and view_data["counts"]["entries"]:
+            if args.save and not args.preview and active(root) and (view_data["counts"]["entries"] or view_data["counts"]["feedback"]):
                 target=directory/"reports"/f"growth-{end}-{args.days}-{lang}.html"
                 save(target,view_data["html"])
             return dict(view_data,saved=str(target) if target else None)
-        monday,markdown,has_data=growth.build(history,tag,args.week,args.all_projects,lang)
+        monday,markdown,has_data=growth.build(history,tag,args.week,args.all_projects,lang,feedback)
         path=None
         if has_data and not args.preview and active(root):
             directory=folder if args.all_projects else folder/"projects"/tag
@@ -417,7 +436,7 @@ def main():
             paused.unlink(missing_ok=True)
         return dict(root=str(root),enabled=enabled.is_file(),paused=paused.exists(),active=active(root),setup=message)
     interviewing = args.command in ("ask","followup","finish","skip")
-    write = interviewing or args.command in ("add","verify","learn")
+    write = interviewing or args.command in ("add","verify","learn","feedback")
     if write and not enabled.is_file():
         raise ValueError("工作空间未开启开发日志")
     if paused.exists() and write:
@@ -441,6 +460,8 @@ def main():
             before=len(rows)
             pid=project_id(root)
             draft=read_draft(con,pid)
+            if args.command=="feedback":
+                return impact.record(con,pid,growth.feedback_items(rows),read_input(),now())
             if interviewing:
                 result,draft=interview(con,pid,rows,args.command,draft)
             else:

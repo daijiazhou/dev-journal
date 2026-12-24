@@ -1,5 +1,7 @@
 """Weekly development reports built from dated evidence, without conversation metrics."""
 import datetime as dt
+import impact
+from html import escape
 from collections import defaultdict
 from urllib.parse import quote
 
@@ -55,6 +57,10 @@ def current(rows):
         items.append(i)
     return sorted(items,key=lambda i:-i["source"])
 
+def feedback_items(rows):
+    return [dict(i,topic_key=topic_key(i["topic"])) for i in current(rows)]
+
+
 def describe(item,lang="zh"):
     if lang=="en":
         text=f"{item['topic']} · {item['basis']} · Lesson — {item['learn']} · Caution — {item['caution']} · Next — {item['next']}"
@@ -73,7 +79,7 @@ def state_label(state,lang):
     return {"符合":"Verified","部分符合":"Partial","不符":"Contradicted","待验证":"Pending"}.get(state,state)
 
 
-def build(rows, tag, day=None, combined=False, lang="zh"):
+def build(rows, tag, day=None, combined=False, lang="zh", feedback=()):
     def tr(zh,en):
         return en if lang=="en" else zh
 
@@ -87,7 +93,8 @@ def build(rows, tag, day=None, combined=False, lang="zh"):
     week=[r for r in history if start<=r["time"][:10]]
     scope=tr("全部项目","All projects") if combined else flat(tag)
     header=[tr(f"# 个人开发成长报告 · {start} 至 {end}",f"# Weekly learning report · {start} – {end}"), "", tr("范围　","Scope  ")+scope,""]
-    if not week:
+    impact_view=impact.analyze(feedback_items(history),feedback,start,end)
+    if not week and not impact_view["items"]:
         return start,"\n".join(header+[tr("本周没有日志，无法判断开发进展或个人成长。","No records for this week."),""]),False
     originals={r["id"]:r for r in history if r["kind"]=="记录"}
     latest={r["ref"]:r for r in history if r["kind"]=="验证"}
@@ -95,6 +102,15 @@ def build(rows, tag, day=None, combined=False, lang="zh"):
     def emit(i, text, *refs):
         links=" · ".join(dict.fromkeys(source(r,combined) for r in refs))
         parts[i].append("- "+flat(text)+"　"+links)
+    by_id={r["id"]:r for r in history}
+    for item in impact_view["items"]:
+        for dim,answer in item["answers"].items():
+            refs=[by_id[item["source"]]]
+            if "target" in answer:
+                refs.append(by_id[answer["target"]])
+            text=item["topic"]+" · "+impact.describe(dim,answer,lang)
+            safe=escape(flat(text)).replace("[","&#91;").replace("]","&#93;")
+            emit(6 if dim=="reuse" else 1,tr("本人反馈 · ","My feedback · ")+answer["time"][:10]+" · "+safe,*refs)
     suggestions=[]
     seen=set()
     ai_history={}

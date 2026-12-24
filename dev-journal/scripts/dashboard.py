@@ -5,6 +5,7 @@ from html import escape
 import base64
 import hashlib
 import growth
+import impact
 
 MARK = """<svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
 <path fill="#789aff" d="M3 6q11-2 20 5v33Q14 38 3 39z"/>
@@ -62,7 +63,7 @@ filter();
 """
 
 
-def build(rows, tag, end, days=28, combined=False, lang="zh"):
+def build(rows, tag, end, days=28, combined=False, lang="zh", feedback=()):
     def tr(c, e):
         return e if lang == "en" else c
 
@@ -95,6 +96,25 @@ def build(rows, tag, end, days=28, combined=False, lang="zh"):
                        f'<time datetime="{date}">{date[5:]}<br>#{r["id"]}</time>'
                        f'<span><small>{kinds[kind]}</small>{escape(heading)}</span></summary>'
                        f'<div class="body"><dl>{body}</dl></div></details></article>')
+    impact_view=impact.analyze(growth.feedback_items(history),feedback,start,end)
+    rated=[i for i in impact_view["items"] if i["answers"]]
+    counts["feedback"]=len(rated)
+    panel=""
+    if rated:
+        stats=impact_view["summary"]
+        kinds["feedback"]=tr("本人反馈","My feedback")
+        panel="<hr><h3>"+kinds["feedback"]+"</h3>"
+        for dimension,keys in impact.OPTIONS.items():
+            if stats[dimension+"_unanswered"]==len(impact_view["items"]):
+                continue
+            for key in keys:
+                count=stats[dimension+"_unclear" if key=="unclear" else key]
+                if count:
+                    label=impact.LABELS[key][int(lang=="en")]
+                    if key=="unclear":
+                        label=impact.LABELS[dimension][int(lang=="en")]+" · "+label
+                    panel+=f'<div class="metric">{label}<b>{count}</b></div>'
+        panel+="<small>"+tr("每条收获各项只取最新反馈。未评价不代表无帮助。","Latest response per lesson and question. Missing feedback is unknown.")+"</small>"
     topics=Counter()
     for index,i in enumerate(insights):
         topics[i["topic"]]+=1
@@ -119,6 +139,15 @@ def build(rows, tag, end, days=28, combined=False, lang="zh"):
             body+=field(tr("后续验证","Later check"),evidence(events[ref]))
         add("reuse" if "reuse" in i else "learn",source,
             i["topic"]+" · "+orig["what"],body,not entries)
+    for item in rated:
+        src=sources[item["source"]]
+        body=field(tr("原收获","Original lesson"),item["learn"])
+        body+=field(tr("产物依据","Basis"),item["basis"])
+        for dim,answer in item["answers"].items():
+            body+=field(impact.LABELS[dim][int(lang=="en")]+" · "+answer["time"][:10],impact.describe(dim,answer,lang))
+        body+=field(tr("来源","Source"),evidence(src))
+        last=max(a["time"] for a in item["answers"].values())
+        add("feedback",dict(src,time=last),item["topic"]+" · "+sources[item["ref"]]["what"],body,not entries)
     for r in reversed(reviews):
         add("review",r,r["summary"],field(tr("记录","Record"),evidence(r)))
     for r in reversed(selected):
@@ -153,7 +182,7 @@ def build(rows, tag, end, days=28, combined=False, lang="zh"):
 <main><div class="row"><h1>{title}</h1><time>{start} — {end}</time></div>
 <div class="muted">{escape(scope)}</div><div class="layout"><aside>
 <h3>{tr("本期概览","Period summary")}</h3><div class="metrics">{metrics}</div>
-<div class="topics"><hr><h3>{tr("收获主题","Topics")}</h3>{bars or tr("尚无有效收获","No active takeaways")}</div>
+{panel}<div class="topics"><hr><h3>{tr("收获主题","Topics")}</h3>{bars or tr("尚无有效收获","No active takeaways")}</div>
 <hr><small>{tr("按完整时间段汇总。只统计有记录的应用，不能据此判断掌握程度。","Full period totals. Recorded applications do not establish mastery.")}</small></aside>
 <section><nav aria-label="{tr("筛选","Filter")}"><input type="search" id="query" aria-label="{search}" placeholder="{search}">
 <select id="type" aria-label="{tr("类别","Type")}"><option value="">{tr("全部类别","All types")}</option>{options}</select>
