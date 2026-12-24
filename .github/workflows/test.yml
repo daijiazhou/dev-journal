@@ -28,3 +28,5 @@ jobs:
         run: python test_growth.py
       - name: Test learning insights
         run: python test_insights.py
+      - name: Test dashboard, languages, demo and package
+        run: python test_features.py

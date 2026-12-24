@@ -1,0 +1,79 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New tag matching CHANGELOG.md (vX.Y.Z)
+        required: true
+        type: string
+      draft:
+        description: Create a draft after verification
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: dev-journal-release
+env:
+  VERSION: ${{ inputs.version }}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check version and target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fx "## $VERSION" CHANGELOG.md
+          grep -F "· $VERSION" dev-journal/SKILL.md
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$VERSION" --jq '.[].ref')
+          if grep -Fx "refs/tags/$VERSION" <<< "$tags"; then exit 1; fi
+          gh release list --limit 1000 --json tagName --jq '.[].tagName' > versions.txt
+          if grep -Fx "$VERSION" versions.txt; then exit 1; fi
+      - name: Run tests and compare two packages
+        run: |
+          set -euo pipefail
+          for test in test_journal.py test_growth.py test_insights.py test_features.py; do python "$test"; done
+          mkdir dist
+          python package.py dist/dev-journal.zip
+          python package.py check.zip
+          cmp dist/dev-journal.zip check.zip
+          cd dist
+          sha256sum dev-journal.zip | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: install
+          path: dist/
+          if-no-files-found: error
+  draft:
+    needs: verify
+    if: inputs.draft && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: install
+      - name: Create unpublished draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$VERSION" --jq '.[].ref')
+          if grep -Fx "refs/tags/$VERSION" <<< "$tags"; then exit 1; fi
+          gh release create "$VERSION" dev-journal.zip SHA256SUMS --target "$GITHUB_SHA" --draft --generate-notes --title "Dev Journal $VERSION"
